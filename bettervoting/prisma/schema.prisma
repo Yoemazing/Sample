@@ -1,0 +1,66 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Poll {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  options     Option[]
+  votes       Vote[]
+  subscriptions Subscription[]
+  // For short URLs
+  slug        String      @unique
+}
+
+model Option {
+  id        String   @id @default(cuid())
+  label     String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  pollId    String
+  // aggregate fields can be computed; store none for normalization
+  scores    Score[]
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  pollId    String
+  // One vote contains STAR scores per option
+  scores    Score[]
+  createdAt DateTime @default(now())
+  // optional userId/email hash for dedupe across auth systems later
+  voterKey  String?
+}
+
+model Score {
+  id        String @id @default(cuid())
+  vote      Vote   @relation(fields: [voteId], references: [id], onDelete: Cascade)
+  voteId    String
+  option    Option  @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  optionId  String
+  // STAR uses 0-5 stars typically
+  stars     Int
+
+  @@unique([voteId, optionId])
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  pollId    String
+  email     String
+  createdAt DateTime @default(now())
+  confirmed Boolean  @default(false)
+}
