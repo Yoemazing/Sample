@@ -9,13 +9,14 @@ const voteSchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const { slug } = await params;
     const body = await req.json();
     const data = voteSchema.parse(body);
 
-    const poll = await prisma.poll.findUnique({ where: { slug: params.slug }, include: { options: true } });
+    const poll = await prisma.poll.findUnique({ where: { slug }, include: { options: true } });
     if (!poll) return NextResponse.json({ error: "Poll not found" }, { status: 404 });
 
     const optionIds = new Set(poll.options.map((o) => o.id));

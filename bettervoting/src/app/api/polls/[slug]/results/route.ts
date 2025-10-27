@@ -7,10 +7,11 @@ import { prisma } from "@/lib/db";
 // 3) Runoff: count how many ballots rate finalist A > B and vice versa
 export async function GET(
   req: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
+  const { slug } = await params;
   const poll = await prisma.poll.findUnique({
-    where: { slug: params.slug },
+    where: { slug },
     include: {
       options: true,
       votes: { include: { scores: true } },

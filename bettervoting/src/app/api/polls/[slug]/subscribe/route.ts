@@ -6,13 +6,14 @@ const schema = z.object({ email: z.string().email() });
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const { slug } = await params;
     const body = await req.json();
     const { email } = schema.parse(body);
 
-    const poll = await prisma.poll.findUnique({ where: { slug: params.slug } });
+    const poll = await prisma.poll.findUnique({ where: { slug } });
     if (!poll) return NextResponse.json({ error: "Poll not found" }, { status: 404 });
 
     await prisma.subscription.create({ data: { pollId: poll.id, email } });
